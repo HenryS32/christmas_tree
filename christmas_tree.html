@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>3D ASCII Christmas Tree</title>
+<style>
+html,body{margin:0;height:100%;background:#000;overflow:hidden}
+canvas{display:block;width:100%;height:100%;cursor:grab;touch-action:none}
+</style>
+</head>
+<body>
+<canvas id="c" role="img" aria-label="Rotating 3D ASCII Christmas tree with presents and falling snow. Click to regrow."></canvas>
+<script>
+const cv=document.getElementById('c'),g=cv.getContext('2d');
+const R=Math.random,TAU=Math.PI*2;
+const pts=[];
+// point: x, y (height), z, rgb, light, kind
+function add(x,y,z,c,l=1,k=0){pts.push({x,y,z,c,l,k})}
+
+// tree: stacked cones with drooping, jagged branches
+const tiers=[[0.5,3.4,2.5],[1.7,4.5,2.1],[2.9,5.5,1.65],[4.1,6.5,1.2]];
+for(const [b,t,r] of tiers){
+  for(let i=0;i<r*1900;i++){
+    const h=1-Math.sqrt(R()),a=R()*TAU;
+    const spike=1+0.18*Math.pow(Math.abs(Math.sin(a*7+b*3)),3);
+    const d=r*(1-h)*spike*(0.75+R()*0.25);
+    const y=b+h*(t-b)-0.22*(d/r);
+    add(Math.cos(a)*d,y,Math.sin(a)*d,R()<.25?[120,235,215]:[45,185,140],0.55+0.45*d/(r*1.18));
+  }
+}
+// trunk
+for(let i=0;i<500;i++){const a=R()*TAU;add(Math.cos(a)*.35,R()*.8,Math.sin(a)*.35,[180,125,90])}
+// garland and ornaments, following the cone surface
+const radius=y=>{let m=0;for(const [b,t,r] of tiers)if(y>=b&&y<=t)m=Math.max(m,r*(1-(y-b)/(t-b)));return m+.1};
+for(let i=0;i<700;i++){const u=i/700,y=.8+u*5,a=u*TAU*5,d=radius(y)*1.05;
+  add(Math.cos(a)*d,y+Math.sin(u*90)*.08,Math.sin(a)*d,[130,105,55],1,0)}
+const hues=[[255,196,90],[255,196,90],[255,196,90],[255,70,70],[80,170,255],[90,255,140],[240,110,255]];
+for(let i=0;i<120;i++){const u=(i+.5)/120,y=.8+u*5,a=u*TAU*5,d=radius(y)*1.1;
+  add(Math.cos(a)*d,y+Math.sin(u*90)*.08-.06,Math.sin(a)*d,hues[R()*hues.length|0],1,5);
+  Object.assign(pts[pts.length-1],{ph:R()*TAU,sp:1+R()*3})}
+const balls=[[255,80,90],[90,180,255],[255,200,70],[240,120,220]];
+for(let i=0;i<55;i++){
+  const y=.8+4.9*(1-Math.sqrt(R())),a=i*2.4,d=radius(y),c=balls[i%4];
+  for(let j=0;j<22;j++){const v=R()*2-1,w=R()*TAU,s=.14*Math.sqrt(1-v*v);
+    add(Math.cos(a)*d+s*Math.cos(w),y+.14*v,Math.sin(a)*d+s*Math.sin(w),c,.75+.25*v,4)}
+}
+// star
+for(let i=0;i<700;i++){const a=R()*TAU,p=Math.abs(((a*5/TAU)%1)*2-1),d=(.22+.4*p)*Math.sqrt(R());
+  add(Math.sin(a)*d,6.85+Math.cos(a)*d,(R()-.5)*.18,[255,225,90],1,6)}
+// presents: boxes with ribbons and bows
+function gift(cx,cz,w,h,col,rib){
+  for(let i=0;i<w*h*900+500;i++){
+    const f=R()*5|0;let u=R()*2-1,v=R()*2-1,x,y,z,l;
+    if(f==0){x=u;y=1;z=v;l=1}
+    else if(f<3){x=u;y=(v+1)/2;z=f==1?1:-1;l=.75}
+    else{z=u;y=(v+1)/2;x=f==3?1:-1;l=.55}
+    const stripe=(Math.abs(x)<.16&&Math.abs(z)!=1)||(Math.abs(z)<.16&&Math.abs(x)!=1)||(Math.abs(x)<.16&&Math.abs(z)==1)||(Math.abs(z)<.16&&Math.abs(x)==1);
+    add(cx+x*w/2,y*h,cz+z*w/2,stripe?rib:col,l,2);
+  }
+  for(let i=0;i<220;i++){const t=R()*TAU,s=Math.sin(t);
+    add(cx+s*w*.35,h+Math.abs(Math.sin(t*2))*.3,cz+(R()-.5)*.18,rib,1,2)}
+}
+gift(2.3,1.2,1.1,.9,[235,70,85],[255,230,190]);
+gift(-2.2,1.5,.9,1.2,[70,150,240],[235,245,255]);
+gift(.3,2.7,.9,.65,[180,110,235],[255,215,100]);
+gift(-1.4,-2.4,1.2,.8,[245,150,70],[255,245,225]);
+gift(2,-1.8,.8,1,[60,200,190],[255,130,160]);
+// grass: tufts of blades, darker toward the edges
+for(let n=0;n<1500;n++){
+  const a=R()*TAU,d=4.8*Math.sqrt(R()),x=Math.cos(a)*d,z=Math.sin(a)*d;
+  const h=.12+R()*.26,bx=(R()-.5)*.16,bz=(R()-.5)*.16;
+  const c=R()<.3?[170,215,60]:[85,165,45];
+  const l=Math.max(.22,Math.min(1,1.5-d*.29));
+  for(let j=0;j<4;j++){const q=j/3;add(x+bx*q,h*q,z+bz*q,c,l*(.65+.35*q),3)}
+}
+
+// three snow layers: distant, middle, foreground
+const layer=(n,z)=>Array.from({length:n},()=>({x:R(),y:R(),z,r:z==0?.5+R()*.6:z==1?1.2+R()*1.2:3+R()*3.5,p:R()*TAU}));
+const far=layer(380,0),mid=layer(150,1),near=layer(35,2);
+const soft=document.createElement('canvas');soft.width=soft.height=64;
+{const c=soft.getContext('2d'),q=c.createRadialGradient(32,32,0,32,32,32);
+ q.addColorStop(0,'#fff');q.addColorStop(.35,'rgba(235,245,255,.75)');q.addColorStop(1,'rgba(235,245,255,0)');
+ c.fillStyle=q;c.fillRect(0,0,64,64)}
+const chars='.:-=+*#%@';
+let W,H,cw,ch,cols,rows,zb,pick,start=null,angle=0,drag=null;
+const calm=matchMedia('(prefers-reduced-motion: reduce)').matches;
+function size(){
+  const r=devicePixelRatio||1;W=innerWidth;H=innerHeight;cv.width=W*r;cv.height=H*r;g.setTransform(r,0,0,r,0,0);
+  cw=Math.max(4,Math.min(W,H)/130);ch=cw*1.45;cols=Math.ceil(W/cw);rows=Math.ceil(H/ch);
+  zb=new Float32Array(cols*rows);pick=new Array(cols*rows);
+}
+addEventListener('resize',size);size();
+cv.onpointerdown=e=>{drag={x:e.clientX,moved:0};cv.setPointerCapture(e.pointerId)};
+cv.onpointermove=e=>{if(!drag)return;const d=e.clientX-drag.x;angle+=d*.01;drag.x=e.clientX;drag.moved+=Math.abs(d)};
+cv.onpointerup=()=>{if(drag&&drag.moved<4)start=null;drag=null};
+cv.onpointercancel=()=>drag=null;
+
+const ease=v=>{v=Math.max(0,Math.min(1,v));return v*v*(3-2*v)};
+let last=0,wind=0,gust={at:6,len:3,pow:1};
+function snow(list,dt,ms,alpha){
+  for(const f of list){
+    if(!calm){
+      f.y+=dt*[.035,.075,.16][f.z];
+      f.x+=dt*(wind*[.05,.12,.26][f.z]+Math.sin(ms/900+f.p)*.008);
+      if(f.y>1.03){f.y=-.03;f.x=R()}
+      f.x=((f.x%1)+1)%1;
+    }
+    g.globalAlpha=alpha*[.45,.75,.5][f.z];
+    const d=f.r*2*(f.z==2?1.8:1.3);
+    g.drawImage(soft,f.x*W-d/2,f.y*H-d/2,d,d);
+  }
+  g.globalAlpha=1;
+}
+function glow(x,y,r,c,a){
+  const q=g.createRadialGradient(x,y,0,x,y,r);
+  q.addColorStop(0,`rgba(${c},${a})`);q.addColorStop(1,`rgba(${c},0)`);
+  g.fillStyle=q;g.fillRect(x-r,y-r,r*2,r*2);
+}
+// timeline (seconds): dark 0-1.2, snow 1.2, tree 3.5-9, star 9.5, presents 11.5
+function frame(ms){
+  const dt=Math.min(.05,(ms-last)/1000);last=ms;
+  if(start===null){start=ms;gust={at:6,len:3,pow:1}}
+  const t=calm?30:(ms-start)/1000;
+  const grow=ease((t-3.5)/5.5)*7.5-.1,starOn=ease((t-9.5)/.8),ground=ease((t-2.5)/2);
+  if(t>gust.at+gust.len)gust={at:t+4+R()*7,len:2+R()*2.5,pow:(R()<.25?-.6:1)*(.6+R())};
+  const u=(t-gust.at)/gust.len;
+  wind=.15+(u>0&&u<1?Math.sin(u*Math.PI)**2*gust.pow*2:0);
+  if(!drag&&!calm)angle+=dt*.3;
+  const ca=Math.cos(angle),sa=Math.sin(angle),scale=Math.min(H/9.2,W/9);
+  zb.fill(0);pick.fill(null);
+  for(const p of pts){
+    let y=p.y;
+    if(p.k==2){ // presents drop in one after another
+      const v=ease((t-11.5-((Math.atan2(p.z,p.x)+Math.PI)/TAU)*1.8)/.9);
+      if(!v)continue;y+=(1-v)*1.6;
+    }else if(p.k==3){if(!ground)continue}
+    else if(p.k==6){if(t<8.8)continue}
+    else if(y>grow)continue;
+    const x=p.x*ca-p.z*sa,z=p.x*sa+p.z*ca,f=14/(14+z),ty=(y-3.4)*.97+z*.24;
+    const col=(W/2+x*f*scale)/cw|0,row=(H/2-ty*f*scale)/ch|0;
+    if(col<0||row<0||col>=cols||row>=rows)continue;
+    const i=row*cols+col,d=1/(14+z);
+    if(d>zb[i]){zb[i]=d;pick[i]=p}
+  }
+  g.fillStyle='#000';g.fillRect(0,0,W,H);
+  const snowIn=ease((t-1.2)/2.5);
+  snow(far,dt,ms,snowIn);
+  const starY=H/2-((6.85-3.4)*.97)*scale;
+  if(starOn){
+    const flash=Math.max(0,1-Math.abs(t-10.1)/.8);
+    glow(W/2,starY,scale*(1+flash*1.8),'255,215,100',starOn*(.3+flash*.35+.05*Math.sin(ms/400)));
+  }
+  g.font=`bold ${ch}px Menlo,Consolas,monospace`;g.textBaseline='top';
+  const lamps=[];
+  for(let i=0;i<pick.length;i++){
+    const p=pick[i];if(!p)continue;
+    const near_=Math.max(0,Math.min(1,(zb[i]-.052)*22));
+    let l=p.l*(.5+.6*near_),sym=null;
+    if(p.k==0)l*=1.2;
+    if(p.k==3)l*=ground;
+    if(p.k==4){l=.85;sym='@'}
+    if(p.k==5){
+      const on=ease(.5+1.6*Math.sin(ms/1000*p.sp+p.ph+Math.sin(ms/1700+p.ph*3)*2));
+      l=.25+.75*on;sym='@';
+      if(on>.3)lamps.push([(i%cols+.5)*cw,(i/cols|0)*ch+ch/2,p.c,on]);
+    }
+    if(p.k==6){l=.18+.82*starOn;sym='@'}
+    l=Math.max(0,Math.min(1,l));
+    g.fillStyle=`rgb(${p.c[0]*l|0},${p.c[1]*l|0},${p.c[2]*l|0})`;
+    g.fillText(sym||chars[Math.min(8,l*9|0)],(i%cols)*cw,(i/cols|0)*ch);
+  }
+  g.globalCompositeOperation='lighter';
+  for(const [x,y,c,on] of lamps)glow(x,y,cw*3.2,c,.45*on);
+  g.globalCompositeOperation='source-over';
+  snow(mid,dt,ms,snowIn);snow(near,dt,ms,snowIn);
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
